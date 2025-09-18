@@ -1,16 +1,31 @@
+import { db } from '../db';
+import { agentEventsTable } from '../db/schema';
 import { type CreateAgentEventInput, type AgentEvent } from '../schema';
 
-export async function createAgentEvent(input: CreateAgentEventInput): Promise<AgentEvent> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating agent events for tracking AI actions and user confirmations.
-    return Promise.resolve({
-        id: crypto.randomUUID(),
+export const createAgentEvent = async (input: CreateAgentEventInput): Promise<AgentEvent> => {
+  try {
+    // Insert agent event record
+    const result = await db.insert(agentEventsTable)
+      .values({
         workspace_id: input.workspace_id,
         agent: input.agent,
         action: input.action,
         input: input.input,
         output: input.output || {},
-        status: input.status || 'draft',
-        created_at: new Date()
-    } as AgentEvent);
-}
+        status: input.status || 'draft'
+      })
+      .returning()
+      .execute();
+
+    // Convert the result to match the expected AgentEvent type
+    const agentEvent = result[0];
+    return {
+      ...agentEvent,
+      input: agentEvent.input as Record<string, any>,
+      output: agentEvent.output as Record<string, any>
+    };
+  } catch (error) {
+    console.error('Agent event creation failed:', error);
+    throw error;
+  }
+};

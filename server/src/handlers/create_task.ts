@@ -1,19 +1,27 @@
+import { db } from '../db';
+import { tasksTable } from '../db/schema';
 import { type CreateTaskInput, type Task } from '../schema';
 
-export async function createTask(input: CreateTaskInput): Promise<Task> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating a new task with proper status defaulting and workspace association.
-    return Promise.resolve({
-        id: crypto.randomUUID(),
+export const createTask = async (input: CreateTaskInput): Promise<Task> => {
+  try {
+    // Insert task record
+    const result = await db.insert(tasksTable)
+      .values({
         workspace_id: input.workspace_id,
         title: input.title,
         description: input.description || null,
-        status: input.status || 'todo',
+        status: input.status || 'todo', // Default status applied if not provided
         priority: input.priority,
         due_at: input.due_at || null,
         assignee_id: input.assignee_id,
-        linked_note_id: input.linked_note_id || null,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as Task);
-}
+        linked_note_id: input.linked_note_id || null
+      })
+      .returning()
+      .execute();
+
+    return result[0];
+  } catch (error) {
+    console.error('Task creation failed:', error);
+    throw error;
+  }
+};
